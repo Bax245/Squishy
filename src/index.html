@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<title>Squishy</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Squishy"><meta name="theme-color" content="#ffe6ee">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
+<style>
+*{margin:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+html,body{position:fixed;inset:0;overflow:hidden;overscroll-behavior:none;touch-action:none;font-family:ui-rounded,"SF Pro Rounded","Nunito","Segoe UI",sans-serif}
+body{background:radial-gradient(circle at 14% 20%,#ffffff90 0 2%,#fff0 11%),radial-gradient(circle at 86% 14%,#ffffff80 0 3%,#fff0 16%),radial-gradient(circle at 92% 62%,#ffffff70 0 1%,#fff0 9%),radial-gradient(circle at 7% 66%,#ffffff70 0 2%,#fff0 13%),linear-gradient(#dff1ff 0%,#f3e6ff 45%,#ffe3ec 68%,#ffd3e1 100%)}
+#c{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#snd{position:absolute;top:calc(env(safe-area-inset-top) + 16px);right:calc(env(safe-area-inset-right) + 16px);width:52px;height:52px;border:0;border-radius:50%;background:#fff;color:#d6447a;box-shadow:0 4px 0 #f3b3ca;display:grid;place-items:center;touch-action:manipulation}
+#snd:active{transform:translateY(3px);box-shadow:0 1px 0 #f3b3ca}
+#snd svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#snd .x,#snd.mute .w{display:none}#snd.mute .x{display:block}
+#hint{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 30px);text-align:center;color:#a83a66;font-size:19px;font-weight:700;pointer-events:none;transition:opacity .5s}
+#hint.off{opacity:0}
+</style></head><body>
+<canvas id="c"></canvas>
+<button id="snd"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.500V5.500L7.500 9.500z" fill="currentColor"/><path class="w" d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="x" d="M16 9.500l5 5m0-5l-5 5"/></svg></button>
+<div id="hint">Drück mich, zieh mich, knete mich!</div>
+<script>/*BUNDLE*/</script>
+</body></html>

@@ -1,0 +1,17 @@
+node_modules/
+# Niemals veröffentlichen
+.env*
+*.key
+*.pem
+*.p12
+*secret*
+*credential*
+*token*
+# Notizen und Testbilder nur lokal
+privat/
+test-bilder/
+*.log
+.claude/
+CLAUDE.md
+Thumbs.db
+desktop.ini

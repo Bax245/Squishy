@@ -1,0 +1,50 @@
+// Backt das Axolotl-Modell (SDF -> glattes Netz) nach src/axolotl.js
+import fs from 'fs';
+const P=[];const add=(id,k,f)=>P.push({id,k,f});
+const ell=(cx,cy,cz,rx,ry,rz)=>(x,y,z)=>{x-=cx;y-=cy;z-=cz;const a=Math.hypot(x/rx,y/ry,z/rz),b=Math.hypot(x/rx/rx,y/ry/ry,z/rz/rz);return b<1e-6?-Math.min(rx,ry,rz):a*(a-1)/b};
+const cap=(a,b,r1,r2)=>(x,y,z)=>{const d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],l=d[0]**2+d[1]**2+d[2]**2;let t=((x-a[0])*d[0]+(y-a[1])*d[1]+(z-a[2])*d[2])/l;t=Math.max(0,Math.min(1,t));return Math.hypot(x-a[0]-d[0]*t,y-a[1]-d[1]*t,z-a[2]-d[2]*t)-(r1+(r2-r1)*t)};
+add(0,0,ell(0,1.12,.12,.96,.72,.72));
+add(0,.22,ell(0,.52,-.05,.68,.56,.6));
+for(const s of[-1,1]){
+ add(0,.1,cap([s*.5,.55,.3],[s*.3,.36,.66],.15,.125));
+ add(0,.1,ell(s*.46,.15,.5,.2,.16,.27));
+ [[1.52,.62,.52,.34],[1.2,.9,.62,.08],[.88,.8,.56,-.2]].forEach(([y,x,L,dy])=>{
+  const a=[s*x*.93,y,-.02],b=[s*(x+L*.62),y+dy*.75,-.1],c=[s*(x+L),y+dy*1.25+.06,-.12];
+  add(1,.1,cap(a,b,.115,.095));add(1,.05,cap(b,c,.095,.06));
+  // weiche Fransen, zur Spitze hin kürzer
+  [[.34,.15],[.58,.145],[.8,.11]].forEach(([t,len])=>{const q=t<.62?a.map((v,j)=>v+(b[j]-v)*t/.62):b.map((v,j)=>v+(c[j]-v)*(t-.62)/.38);
+   const dx=c[0]-a[0],dY=c[1]-a[1],l=Math.hypot(dx,dY),nx=-dY/l,ny=dx/l;
+   for(const u of[-1,1])add(1,.07,cap(q,[q[0]+nx*u*len+dx/l*.09,q[1]+ny*u*len+dY/l*.09,q[2]+.02],.058,.056));});
+ });
+}
+add(0,.15,cap([.1,.36,-.45],[.75,.33,-.72],.26,.2));
+add(0,.12,cap([.75,.33,-.72],[1.2,.55,-.62],.2,.1));
+add(1,.1,ell(1.02,.62,-.68,.3,.24,.07));
+const smin=(a,b,k)=>{if(k<=0)return Math.min(a,b);const h=Math.max(k-Math.abs(a-b),0)/k;return Math.min(a,b)-h*h*k/4};
+const sdf=(x,y,z)=>{let d=1e9;for(const p of P)d=smin(d,p.f(x,y,z),p.k);return d};
+const part=(x,y,z)=>{let a=1e9,b=1e9;for(const p of P){const d=p.f(x,y,z);p.id?b=Math.min(b,d):a=Math.min(a,d)}const t=Math.max(0,Math.min(1,.5+(a-b)/.16));return t*t*(3-2*t)};
+const h=.032,lo=[-1.8,-.12,-1.15],n=[Math.ceil(3.6/h),Math.ceil(2.6/h),Math.ceil(2.25/h)];
+const N=n.map(v=>v+1),id=(i,j,k)=>i+N[0]*(j+N[1]*k),g=new Float32Array(N[0]*N[1]*N[2]);
+for(let k=0;k<N[2];k++)for(let j=0;j<N[1];j++)for(let i=0;i<N[0];i++)g[id(i,j,k)]=sdf(lo[0]+i*h,lo[1]+j*h,lo[2]+k*h);
+const V=[],cell=new Int32Array(g.length).fill(-1),I=[];
+for(let k=0;k<n[2];k++)for(let j=0;j<n[1];j++)for(let i=0;i<n[0];i++){
+ let sx=0,sy=0,sz=0,c=0;
+ for(let ax=0;ax<3;ax++)for(let u=0;u<2;u++)for(let w=0;w<2;w++){
+  const o=[0,0,0];o[(ax+1)%3]=u;o[(ax+2)%3]=w;const e=[...o];e[ax]=1;
+  const A=g[id(i+o[0],j+o[1],k+o[2])],B=g[id(i+e[0],j+e[1],k+e[2])];
+  if((A<0)!==(B<0)){const t=A/(A-B);o[ax]=t;sx+=o[0];sy+=o[1];sz+=o[2];c++}}
+ if(c){cell[id(i,j,k)]=V.length;V.push([lo[0]+(i+sx/c)*h,lo[1]+(j+sy/c)*h,lo[2]+(k+sz/c)*h])}}
+for(let k=1;k<n[2];k++)for(let j=1;j<n[1];j++)for(let i=1;i<n[0];i++){const p=[i,j,k];
+ for(let ax=0;ax<3;ax++){const q=[...p];q[ax]++;const A=g[id(...p)],B=g[id(...q)];if((A<0)===(B<0))continue;
+  const u=(ax+1)%3,w=(ax+2)%3,f=(a,b)=>{const r=[...p];r[u]-=a;r[w]-=b;return cell[id(...r)]};
+  const a=f(1,1),b=f(0,1),c=f(0,0),d=f(1,0);A<0?I.push(a,b,c,a,c,d):I.push(a,c,b,a,d,c)}}
+const grad=(p)=>{const e=.004,q=[sdf(p[0]+e,p[1],p[2])-sdf(p[0]-e,p[1],p[2]),sdf(p[0],p[1]+e,p[2])-sdf(p[0],p[1]-e,p[2]),sdf(p[0],p[1],p[2]+e)-sdf(p[0],p[1],p[2]-e)],l=Math.hypot(...q)||1;return q.map(v=>v/l)};
+const pos=new Int16Array(V.length*3),nor=new Int8Array(V.length*4);
+V.forEach((p,i)=>{for(let s=0;s<3;s++){const m=grad(p),d=Math.max(-h/2,Math.min(h/2,sdf(...p)));for(let a=0;a<3;a++)p[a]-=m[a]*d*.8}
+ const m=grad(p);let ao=0;for(let s=1;s<=5;s++){const t=s*.07,q=p.map((v,a)=>v+m[a]*t);ao+=Math.max(0,t-Math.min(sdf(...q),q[1]+.02))/t*Math.pow(.72,s)}
+ for(let a=0;a<3;a++){pos[i*3+a]=Math.round(p[a]*12000);nor[i*4+a]=Math.round(m[a]*127)}
+ nor[i*4+3]=Math.round(Math.max(0,1-ao*.62)*127);p.part=part(...p)});
+const prt=Uint8Array.from(V,p=>Math.round(p.part*255));
+const b=a=>Buffer.from(a.buffer).toString('base64');
+fs.writeFileSync('src/axolotl.js',`export default {pos:"${b(pos)}",nor:"${b(nor)}",part:"${b(prt)}",idx:"${b(Uint16Array.from(I))}"};\n`);
+console.log('verts',V.length,'tris',I.length/3,'max',V.reduce((m,p)=>Math.max(m,Math.abs(p[0])),0));

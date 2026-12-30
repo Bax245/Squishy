@@ -1,0 +1,68 @@
+// Alle Sounds werden live erzeugt: Blasen (nass), Rauschen (Schaum), Töne (Ploppen/Quieken)
+const R=(a,b)=>a+Math.random()*(b-a);
+export class Sound{
+  constructor(ctx){
+    this.c=ctx;const c=ctx;
+    this.out=c.createGain();this.out.gain.value=.9;
+    const lim=c.createDynamicsCompressor();lim.threshold.value=-12;lim.ratio.value=8;lim.attack.value=.003;lim.release.value=.15;
+    this.out.connect(lim);lim.connect(c.destination);
+    this.bus=c.createGain();this.bus.gain.value=3;this.bus.connect(this.out);
+    // kleiner weicher Raum
+    const n=c.sampleRate*.7|0,ir=c.createBuffer(2,n,c.sampleRate);
+    for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);let lp=0;for(let i=0;i<n;i++){lp+=(Math.random()*2-1-lp)*.35;d[i]=lp*Math.pow(1-i/n,4)}}
+    const v=c.createConvolver();v.buffer=ir;const vg=c.createGain();vg.gain.value=.3;this.bus.connect(v);v.connect(vg);vg.connect(this.out);
+    const m=c.sampleRate*2,nb=this.nb=c.createBuffer(1,m,c.sampleRate),d=nb.getChannelData(0);let b=0;
+    for(let i=0;i<m;i++){const w=Math.random()*2-1;b=.96*b+.04*w;d[i]=w*.3+b*2.2}
+    // Dauergeräusch beim Kneten, folgt der Fingerbewegung
+    const s=c.createBufferSource();s.buffer=nb;s.loop=true;
+    this.kf=c.createBiquadFilter();this.kf.type='bandpass';this.kf.Q.value=1.4;this.kf.frequency.value=400;
+    this.kg=c.createGain();this.kg.gain.value=0;s.connect(this.kf);this.kf.connect(this.kg);this.kg.connect(this.bus);s.start();
+    this.acc=0;this.lastSqueak=-9;
+  }
+  bubble(t,f,dur,g,chirp=.6){
+    const c=this.c,o=c.createOscillator(),a=c.createGain();
+    o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*(1+chirp),t+dur);
+    a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(g,t+.003);a.gain.exponentialRampToValueAtTime(.0004,t+dur);
+    o.connect(a);a.connect(this.bus);o.start(t);o.stop(t+dur+.02);
+  }
+  noise(t,dur,f0,f1,g,type='lowpass',q=1,att=.01){
+    const c=this.c,s=c.createBufferSource(),f=c.createBiquadFilter(),a=c.createGain();
+    s.buffer=this.nb;f.type=type;f.Q.value=q;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,t+dur);
+    a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(g,t+att);a.gain.exponentialRampToValueAtTime(.0004,t+dur);
+    s.connect(f);f.connect(a);a.connect(this.bus);s.start(t,R(0,1.5));s.stop(t+dur+.02);
+  }
+  press(pitch=1){
+    const t=this.c.currentTime+.002,p=pitch*R(.88,1.14);
+    this.bubble(t,150*p,.11,.42,-.45);
+    this.noise(t,R(.18,.26),1100*p,240*p,.34,'lowpass',2);
+    for(let i=0,n=5+Math.random()*5|0;i<n;i++)this.bubble(t+R(.01,.17),R(260,900)*p,R(.02,.055),R(.04,.12),R(.2,.9));
+  }
+  release(amount,pitch=1){ // langsames Aufgehen, am Ende ein Plopp
+    const t=this.c.currentTime+.002,p=pitch*R(.9,1.12),L=.25+amount*.45;
+    this.noise(t,L,320*p,1500*p,.1+.12*amount,'bandpass',1.6,L*.3);
+    for(let i=0,n=3+amount*9|0;i<n;i++){const u=Math.random();this.bubble(t+u*L,(300+u*700)*p*R(.85,1.15),R(.02,.045),R(.03,.075),R(.3,1))}
+    this.bubble(t+L*.55,330*p,.09,.3*(.4+amount*.6),1.5);
+  }
+  snap(amount,pitch=1){ // langgezogen und losgelassen
+    const c=this.c,t=c.currentTime+.002,p=pitch*R(.92,1.1),o=c.createOscillator(),a=c.createGain(),l=c.createOscillator(),lg=c.createGain();
+    this.noise(t,.09,2200,500,.3*amount,'lowpass',1,.002);this.bubble(t,420*p,.08,.32,1.1);
+    o.type='sine';o.frequency.setValueAtTime(300*p,t);o.frequency.exponentialRampToValueAtTime(150*p,t+.55);
+    l.frequency.value=13;lg.gain.setValueAtTime(48*p,t);lg.gain.linearRampToValueAtTime(3,t+.55);l.connect(lg);lg.connect(o.frequency);
+    a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(.24*amount,t+.01);a.gain.exponentialRampToValueAtTime(.0004,t+.55);
+    o.connect(a);a.connect(this.bus);o.start(t);l.start(t);o.stop(t+.6);l.stop(t+.6);
+  }
+  squeak(){
+    const c=this.c,t=c.currentTime+.03;if(t-this.lastSqueak<1.6)return;this.lastSqueak=t;
+    const f=R(820,1050);
+    [[1,.085],[2,.018]].forEach(([m,g])=>{const o=c.createOscillator(),a=c.createGain();
+      o.frequency.setValueAtTime(f*m,t);o.frequency.exponentialRampToValueAtTime(f*m*1.4,t+.07);o.frequency.exponentialRampToValueAtTime(f*m*1.12,t+.17);
+      a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(g,t+.02);a.gain.exponentialRampToValueAtTime(.0004,t+.19);
+      o.connect(a);a.connect(this.bus);o.start(t);o.stop(t+.2)});
+  }
+  knead(speed,dt){ // speed 0..1
+    const t=this.c.currentTime;
+    this.kg.gain.setTargetAtTime(speed*.3,t,.04);this.kf.frequency.setTargetAtTime(260+speed*800,t,.06);
+    this.acc+=speed*dt*34;
+    while(this.acc>1){this.acc-=R(.6,1.4);this.bubble(t+R(0,.03),R(240,950),R(.02,.05),R(.03,.09)*(.4+speed),R(.1,.9))}
+  }
+}

@@ -59,6 +59,28 @@ export class Sound{
       a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(g,t+.02);a.gain.exponentialRampToValueAtTime(.0004,t+.19);
       o.connect(a);a.connect(this.bus);o.start(t);o.stop(t+.2)});
   }
+  pop(p=1){ // Pop-it und Luftblasen
+    const t=this.c.currentTime+.001,q=p*R(.97,1.03);
+    this.noise(t,.018,5200,2600,.2,'bandpass',.8,.001);
+    this.bubble(t,310*q,.075,.36,1.5);this.bubble(t+.004,125*q,.06,.3,-.35);
+  }
+  chime(){ // geschafft
+    const t=this.c.currentTime+.12;[523,659,784,1047,1319].forEach((f,i)=>{this.bubble(t+i*.085,f,.5,.11,.001);this.bubble(t+i*.085,f*3,.16,.018,.001)});
+  }
+  whoosh(){this.noise(this.c.currentTime+.002,.4,300,1300,.16,'bandpass',.9,.16)}
+  squelch(){ // Finger in den Schleim
+    const t=this.c.currentTime+.002,p=R(.8,1.15);
+    this.bubble(t,115*p,.13,.36,-.4);this.noise(t,.24,900*p,210*p,.32,'lowpass',4);
+    for(let i=0;i<7;i++)this.bubble(t+R(.02,.2),R(180,620)*p,R(.03,.07),R(.05,.12),R(.3,1.1));
+  }
+  suck(){ // Finger wieder heraus
+    const t=this.c.currentTime+.002,p=R(.85,1.2);
+    this.noise(t,.17,260*p,1300*p,.24,'bandpass',3,.1);this.bubble(t+.12,240*p,.08,.32,1.8);
+  }
+  crunch(speed,dt){ // Schaumperlen knistern
+    this.cr=(this.cr||0)+speed*dt*42;const t=this.c.currentTime;
+    while(this.cr>1){this.cr-=R(.5,1.5);const f=R(1800,4800);this.noise(t+R(0,.03),R(.008,.02),f,f*.7,R(.3,.9)*(.4+speed),'bandpass',2,.001)}
+  }
   knead(speed,dt){ // speed 0..1
     const t=this.c.currentTime;
     this.kg.gain.setTargetAtTime(speed*.3,t,.04);this.kf.frequency.setTargetAtTime(260+speed*800,t,.06);

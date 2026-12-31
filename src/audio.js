@@ -59,6 +59,25 @@ export class Sound{
       a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(g,t+.02);a.gain.exponentialRampToValueAtTime(.0004,t+.19);
       o.connect(a);a.connect(this.bus);o.start(t);o.stop(t+.2)});
   }
+  knack(p=1,k=.6){ // Wachs / Schokolade bricht
+    const t=this.c.currentTime+.001,q=p*R(.85,1.18),n=1+(k*4+Math.random()*2|0);
+    for(let i=0;i<n;i++){const u=t+(i?R(.004,.05+k*.05):0),g=(i?R(.3,.7):1)*k;this.noise(u,R(.006,.016),R(2600,5200)*q,1500*q,2.6*g,'bandpass',1.1,.0006);this.bubble(u,R(700,1300)*q,.016,.34*g,-.4)}
+    this.bubble(t,230*q,.05,.30*k,-.45);
+  }
+  knister(p=1,n=1){ // viele kleine Risse: trockenes, helles Knistern, jeder Riss einzeln
+    const t=this.c.currentTime+.001;n=Math.min(7,n);for(let i=0;i<n;i++){const u=t+Math.pow(Math.random(),1.6)*.05,q=p*R(.7,1.5),g=R(.35,1)*(i?1:1.25);this.noise(u,R(.003,.010),R(3200,7200)*q,2200*q,2.1*g,'bandpass',1.6,.0004);if(Math.random()<.5)this.bubble(u,R(900,2300)*q,.010,.13*g,-.3)}
+    if(n>4)this.bubble(t,260*p*R(.8,1.2),.035,.16,-.4);
+  }
+  klimper(p=1,k=.5){const t=this.c.currentTime+.001;if(t-(this.kl||0)<.025)return;this.kl=t;const q=p*R(.8,1.3);this.bubble(t,1500*q,.022,.07*k,-.15);this.noise(t,.009,3800*q,2400*q,.22*k,'bandpass',2,.0006)}
+  tauchen(){const t=this.c.currentTime+.002;this.noise(t,1.2,260,760,.26,'lowpass',3,.3);for(let i=0;i<16;i++)this.bubble(t+R(0,1.15),R(170,520),R(.04,.09),R(.06,.15),R(.4,1.3))}
+  sandDruck(){const t=this.c.currentTime+.002;this.noise(t,.2,1700*R(.85,1.15),650,.34,'bandpass',.8,.025);this.bubble(t,105,.09,.16,-.3)}
+  sandSchnitt(){const t=this.c.currentTime+.002;this.noise(t,.07,3200,1500,.38,'bandpass',.9,.003);this.bubble(t,150,.07,.26,-.4)}
+  dumpf(k=1){const t=this.c.currentTime+.002;this.bubble(t,120*R(.9,1.1),.13,.5*k,-.5);this.noise(t,.2,1100,300,.34*k,'lowpass',1,.004)}
+  sand(v,dt){ // feines Rieseln beim Schneiden und Kneten
+    if(!this.sg){const c=this.c,s=c.createBufferSource();s.buffer=this.nb;s.loop=true;this.sf=c.createBiquadFilter();this.sf.type='bandpass';this.sf.Q.value=.7;this.sg=c.createGain();this.sg.gain.value=0;s.connect(this.sf);this.sf.connect(this.sg);this.sg.connect(this.bus);s.start()}
+    const t=this.c.currentTime;this.sg.gain.setTargetAtTime(v*.34,t,.03);this.sf.frequency.setTargetAtTime(1500+v*1500,t,.05);this.crunch(v*1.1,dt);
+  }
+  ruhe(){this.knead(0,0);if(this.sg)this.sg.gain.setTargetAtTime(0,this.c.currentTime,.03)}
   pop(p=1){ // Pop-it und Luftblasen
     const t=this.c.currentTime+.001,q=p*R(.97,1.03);
     this.noise(t,.018,5200,2600,.2,'bandpass',.8,.001);

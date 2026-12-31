@@ -1,8 +1,10 @@
-// Backt das Axolotl-Modell (SDF -> glattes Netz) nach src/axolotl.js
+// Backt alle Figuren (SDF -> glattes Netz) nach src/modelle/
 import fs from 'fs';
-const P=[];const add=(id,k,f)=>P.push({id,k,f});
 const ell=(cx,cy,cz,rx,ry,rz)=>(x,y,z)=>{x-=cx;y-=cy;z-=cz;const a=Math.hypot(x/rx,y/ry,z/rz),b=Math.hypot(x/rx/rx,y/ry/ry,z/rz/rz);return b<1e-6?-Math.min(rx,ry,rz):a*(a-1)/b};
 const cap=(a,b,r1,r2)=>(x,y,z)=>{const d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],l=d[0]**2+d[1]**2+d[2]**2;let t=((x-a[0])*d[0]+(y-a[1])*d[1]+(z-a[2])*d[2])/l;t=Math.max(0,Math.min(1,t));return Math.hypot(x-a[0]-d[0]*t,y-a[1]-d[1]*t,z-a[2]-d[2]*t)-(r1+(r2-r1)*t)};
+
+const FIG={
+axolotl:[.032,add=>{
 add(0,0,ell(0,1.12,.12,.96,.72,.72));
 add(0,.22,ell(0,.52,-.05,.68,.56,.6));
 for(const s of[-1,1]){
@@ -20,10 +22,41 @@ for(const s of[-1,1]){
 add(0,.15,cap([.1,.36,-.45],[.75,.33,-.72],.26,.2));
 add(0,.12,cap([.75,.33,-.72],[1.2,.55,-.62],.2,.1));
 add(1,.1,ell(1.02,.62,-.68,.3,.24,.07));
+}],
+katze:[.04,add=>{
+add(0,0,ell(0,.74,0,1.04,.75,.86));
+for(const s of[-1,1]){
+ add(0,.16,cap([s*.56,1.2,0],[s*.74,1.62,0],.25,.07));
+ add(1,.03,cap([s*.6,1.3,.17],[s*.705,1.5,.075],.085,.035));
+ add(0,.1,ell(s*.34,.13,.78,.18,.135,.17));
+}
+add(0,.14,cap([.7,.25,-.5],[1.2,.36,-.5],.17,.145));add(0,.08,cap([1.2,.36,-.5],[1.34,.74,-.46],.145,.13));add(1,.05,cap([1.34,.78,-.46],[1.3,.9,-.45],.135,.12));
+}],
+kueken:[.042,add=>{
+add(0,0,ell(0,.84,0,.88,.85,.82));
+for(const s of[-1,1]){add(0,.08,ell(s*.87,.74,.05,.15,.3,.27));add(1,.04,ell(s*.3,.08,.6,.2,.085,.25));}
+add(1,.03,ell(0,.86,.83,.15,.09,.17));
+add(0,.1,cap([0,1.62,0],[-.1,1.86,.02],.09,.05));add(0,.08,cap([.04,1.62,0],[.14,1.8,.02],.08,.045));
+}],
+hase:[.042,add=>{
+add(0,0,ell(0,1.02,.1,.8,.66,.66));add(0,.2,ell(0,.46,-.02,.6,.5,.54));
+for(const s of[-1,1]){
+ add(0,.12,cap([s*.3,1.5,0],[s*.42,2.2,-.04],.17,.15));add(1,.04,cap([s*.33,1.72,.13],[s*.41,2.14,.085],.075,.065));
+ add(0,.08,ell(s*.34,.14,.52,.2,.145,.28));add(0,.09,cap([s*.44,.55,.25],[s*.24,.42,.55],.13,.11));}
+add(1,.06,ell(0,.36,-.62,.2,.2,.18));
+}],
+baer:[.042,add=>{
+add(0,0,ell(0,1.1,.08,.85,.7,.68));add(0,.2,ell(0,.5,-.03,.66,.54,.56));
+for(const s of[-1,1]){
+ add(0,.08,ell(s*.62,1.66,0,.26,.26,.16));add(1,.03,ell(s*.62,1.67,.12,.145,.145,.075));
+ add(0,.08,ell(s*.42,.15,.5,.22,.16,.26));add(0,.09,cap([s*.52,.6,.22],[s*.3,.42,.58],.15,.125));}
+}]};
+fs.mkdirSync('src/modelle',{recursive:true});
+for(const[name,[fein,bau]]of Object.entries(FIG)){const P=[];bau((id,k,f)=>P.push({id,k,f}));
 const smin=(a,b,k)=>{if(k<=0)return Math.min(a,b);const h=Math.max(k-Math.abs(a-b),0)/k;return Math.min(a,b)-h*h*k/4};
 const sdf=(x,y,z)=>{let d=1e9;for(const p of P)d=smin(d,p.f(x,y,z),p.k);return d};
 const part=(x,y,z)=>{let a=1e9,b=1e9;for(const p of P){const d=p.f(x,y,z);p.id?b=Math.min(b,d):a=Math.min(a,d)}const t=Math.max(0,Math.min(1,.5+(a-b)/.16));return t*t*(3-2*t)};
-const h=.032,lo=[-1.8,-.12,-1.15],n=[Math.ceil(3.6/h),Math.ceil(2.6/h),Math.ceil(2.25/h)];
+const h=fein,lo=[-1.8,-.12,-1.15],n=[Math.ceil(3.6/h),Math.ceil(2.6/h),Math.ceil(2.25/h)];
 const N=n.map(v=>v+1),id=(i,j,k)=>i+N[0]*(j+N[1]*k),g=new Float32Array(N[0]*N[1]*N[2]);
 for(let k=0;k<N[2];k++)for(let j=0;j<N[1];j++)for(let i=0;i<N[0];i++)g[id(i,j,k)]=sdf(lo[0]+i*h,lo[1]+j*h,lo[2]+k*h);
 const V=[],cell=new Int32Array(g.length).fill(-1),I=[];
@@ -46,5 +79,6 @@ V.forEach((p,i)=>{for(let s=0;s<3;s++){const m=grad(p),d=Math.max(-h/2,Math.min(
  nor[i*4+3]=Math.round(Math.max(0,1-ao*.62)*127);p.part=part(...p)});
 const prt=Uint8Array.from(V,p=>Math.round(p.part*255));
 const b=a=>Buffer.from(a.buffer).toString('base64');
-fs.writeFileSync('src/axolotl.js',`export default {pos:"${b(pos)}",nor:"${b(nor)}",part:"${b(prt)}",idx:"${b(Uint16Array.from(I))}"};\n`);
-console.log('verts',V.length,'tris',I.length/3,'max',V.reduce((m,p)=>Math.max(m,Math.abs(p[0])),0));
+fs.writeFileSync(`src/modelle/${name}.js`,`export default {pos:"${b(pos)}",nor:"${b(nor)}",part:"${b(prt)}",idx:"${b(Uint16Array.from(I))}"};\n`);
+console.log(name,'verts',V.length,'tris',I.length/3,'max',V.reduce((m,p)=>Math.max(m,Math.abs(p[0])),0));
+}

@@ -3,10 +3,13 @@ import {Sound} from './audio.js';
 import axolotl from './toys/axolotl.js';
 import popit from './toys/popit.js';
 import schleim from './toys/schleim.js';
+import wachs from './toys/wachs.js';
+import sand from './toys/sand.js';
+import ei from './toys/ei.js';
 
 const $=s=>document.querySelector(s),canvas=$('#c');
 const renderer=new WebGLRenderer({canvas,antialias:true,alpha:true});
-const env={renderer,snd:null},MAKE=[axolotl,popit,schleim],toys=[],store={};
+const env={renderer,snd:null},MAKE=[axolotl,popit,schleim,wachs,sand,ei],toys=[],store={};
 try{Object.assign(store,JSON.parse(localStorage.squishy||'{}'))}catch{}
 const save=()=>{try{localStorage.squishy=JSON.stringify(store)}catch{}};
 store.farbe=Array.isArray(store.farbe)?store.farbe:[];
@@ -16,7 +19,7 @@ let cur=-1,toy;const active=new Set();
 const buttons=[...document.querySelectorAll('#toys button')];
 function open(i){
   if(i===cur)return;
-  if(toy){for(const id of active)toy.up({pointerId:id});active.clear();env.snd?.knead(0,0)}
+  if(toy){for(const id of active)toy.up({pointerId:id});active.clear();env.snd?.ruhe()}
   fn=ft=before=0;cur=i;toy=toys[i]||=MAKE[i](env);store.toy=i;save();
   toy.setVariant((store.farbe[i]|0)%toy.variants);size();toy.hop();
   buttons.forEach((b,j)=>{b.classList.toggle('on',j===i);b.setAttribute('aria-pressed',j===i)});
@@ -24,7 +27,7 @@ function open(i){
   $('#hint').innerHTML=`<span>${toy.hint}</span>`;$('#hint').classList.remove('off');
 }
 // Ruckelt es, sinkt die Auflösung stufenweise (nur solange das wirklich hilft)
-const Q=[1,1,1],stop=[];let fn=0,ft=0,before=0;
+const Q=MAKE.map(()=>1),stop=[];let fn=0,ft=0,before=0;
 function measure(ms){
   if(ms>200||stop[cur])return;ft+=ms;if(++fn<50)return;const avg=ft/fn;fn=ft=0;
   if(before&&avg>before*.92){Q[cur]/=.8;stop[cur]=true;before=0;return size()}
@@ -56,11 +59,13 @@ $('#snd').addEventListener('click',()=>{store.stumm=!store.stumm;save();mute()})
 
 addEventListener('resize',size);
 open(MAKE[store.toy]?store.toy:0);
-let last=0,left=0;
+let last=0,left=0,akt='';
+$('#akt').addEventListener('click',()=>{wake();if(!toy.act)return;env.snd?.pop(1.1);toy.aktion()});
 requestAnimationFrame(function frame(now){
   requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000||0);measure(now-last);last=now;
   left+=dt;while(left>=1/240){toy.step(1/240);left-=1/240}
   toy.frame(dt);toy.draw();
+  const a=toy.act||'';if(a!==akt){akt=a;if(a)$('#akt').textContent=a;$('#akt').classList.toggle('da',!!a)}
 });
 if(location.hash==='#test')window.T={Q,toys,open,Sound,get toy(){return toy}};
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});

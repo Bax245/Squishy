@@ -101,5 +101,5 @@ void main(){
   function size(){const m=Math.min(innerWidth,innerHeight);const nx=innerWidth/m,ny=innerHeight/m;P.forEach(p=>{p.x=ax===nx&&ay===ny&&p.x?p.x:p.hx*nx;p.y=ax===nx&&ay===ny&&p.y?p.y:p.hy*ny});
     if(ax!==nx||ay!==ny||a.width<9){const q=300;a.setSize(Math.round(q*nx),Math.round(q*ny));b.setSize(a.width,a.height);U.uPx.value.set(1/a.width,1/a.height);fresh=true}
     ax=nx;ay=ny;U.uA.value.set(ax,ay);pm.uniforms.uS.value=m*.032*env.renderer.getPixelRatio()}
-  return{bubbles,T,hint:'Rühr im Schleim und lass Blasen platzen!',variants:FARBEN.length,setVariant(i){U.uC.value=FARBEN[i];},hop(){},get act(){return benutzt&&!neu?'Neuer Schleim':null},aktion(){neu=1.4;benutzt=false;for(const t of T)t.id=null;for(const q of bubbles){q.r=0;q.wait=1.4+Math.random()*4}env.snd?.whoosh()},down,move,up,frame,step(){},draw,size};
+  return{voll:true,bubbles,T,hint:'Rühr im Schleim und lass Blasen platzen!',variants:FARBEN.length,setVariant(i){U.uC.value=FARBEN[i];},hop(){},get act(){return benutzt&&!neu?'Neuer Schleim':null},aktion(){neu=1.4;benutzt=false;for(const t of T)t.id=null;for(const q of bubbles){q.r=0;q.wait=1.4+Math.random()*4}env.snd?.whoosh()},down,move,up,frame,step(){},draw,size};
 }

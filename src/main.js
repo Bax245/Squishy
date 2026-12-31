@@ -9,10 +9,13 @@ import ei from './toys/ei.js';
 import donut from './toys/donut.js';
 import seife from './toys/seife.js';
 import netz from './toys/netz.js';
+import pailletten from './toys/pailletten.js';
+import perlen from './toys/perlen.js';
+import zen from './toys/zen.js';
 
 const $=s=>document.querySelector(s),canvas=$('#c');
 const renderer=new WebGLRenderer({canvas,antialias:true,alpha:true});
-const env={renderer,snd:null},MAKE=[axolotl,popit,schleim,wachs,sand,ei,donut,seife,netz],toys=[],store={};
+const env={renderer,snd:null},MAKE=[axolotl,popit,schleim,wachs,sand,ei,donut,seife,netz,pailletten,perlen,zen],toys=[],store={};
 try{Object.assign(store,JSON.parse(localStorage.squishy||'{}'))}catch{}
 const save=()=>{try{localStorage.squishy=JSON.stringify(store)}catch{}};
 store.farbe=Array.isArray(store.farbe)?store.farbe:[];
@@ -26,7 +29,7 @@ function open(i){
   fn=ft=before=0;cur=i;toy=toys[i]||=MAKE[i](env);store.toy=i;save();
   toy.setVariant((store.farbe[i]|0)%toy.variants);size();toy.hop();
   buttons.forEach((b,j)=>{b.classList.toggle('on',j===i);b.setAttribute('aria-pressed',j===i)});buttons[i].scrollIntoView({inline:'center',block:'nearest'});
-  document.body.classList.toggle('voll',i===2);
+  document.body.classList.toggle('voll',!!toy.voll);
   $('#hint').innerHTML=`<span>${toy.hint}</span>`;$('#hint').classList.remove('off');
 }
 // Ruckelt es, sinkt die Auflösung stufenweise (nur solange das wirklich hilft)

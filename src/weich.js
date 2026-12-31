@@ -5,13 +5,13 @@ const N=5,UP=new Vector3(0,1,0);
 // Verformung auf der Grafikkarte: Feld aus der Physik + exakter Fingerabdruck
 export const VERFORM=`
 precision highp sampler3D;
-uniform highp sampler3D uFeld;uniform vec3 uLo,uFn;uniform float uH,uAtem;uniform vec4 uFi[${N}];uniform vec3 uFd[${N}];
+uniform highp sampler3D uFeld;uniform vec3 uLo,uFn;uniform float uH,uAtem,uReich;uniform vec4 uFi[${N}];uniform vec3 uFd[${N}];
 vec3 deform(vec3 p){
   vec3 o=p+texture(uFeld,((p-uLo)/uH+.5)/uFn).xyz;
   o+=vec3(p.x,0.,p.z)*uAtem*smoothstep(.1,1.,p.y);
   for(int i=0;i<${N};i++){float R=uFi[i].w;if(R<.01)continue;vec3 q=o-uFi[i].xyz;float s=dot(q,uFd[i]),r=length(q-uFd[i]*s)/R;if(r>2.6)continue;
     // Oberfläche folgt der Fingerkuppe nach innen, weicher Übergang nach außen
-    float z=R*(-1.+.55*r*r+.10*r*r*r*r),e=s-z,k=R*.8,w=smoothstep(1.5,1.1,e),m=max(k-abs(e),0.)/k;
+    float z=R*(-1.+.55*r*r+.10*r*r*r*r),e=s-z,k=R*.8,w=smoothstep(uReich+.2,uReich-.2,e),m=max(k-abs(e),0.)/k;
     o-=uFd[i]*(max(e,0.)+m*m*k*.25)*w*smoothstep(2.6,1.9,r);}
   float k=.03;o.y=.5*(o.y+sqrt(o.y*o.y+k*k))-.007;return o;}`;
 export const STUDIO=`float studio(vec3 r){vec2 a=vec2(dot(r,normalize(vec3(.88,0.,.45))),dot(r,normalize(vec3(.25,.72,-.52))));float f=dot(r,normalize(vec3(-.42,.68,.6)));
@@ -21,33 +21,36 @@ export default function weich(env,opt){
 const scene=new Scene(),cam=new PerspectiveCamera(30,1,.1,60),pivot=new Group();scene.add(pivot);
 const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer;
 const arr=C=>Array.from({length:N},()=>new C());
-const U={uFeld:{value:null},uLo:{value:new Vector3()},uFn:{value:new Vector3(1,1,1)},uH:{value:.1},uAtem:{value:0},uFi:{value:arr(Vector4)},uFd:{value:arr(Vector3)},uTime:{value:0},uTief:{value:new Array(N).fill(0)},
+const U={uFeld:{value:null},uLo:{value:new Vector3()},uFn:{value:new Vector3(1,1,1)},uH:{value:.1},uAtem:{value:0},uReich:{value:opt.stoff?.reich||1.3},uFi:{value:arr(Vector4)},uFd:{value:arr(Vector3)},uTime:{value:0},uTief:{value:new Array(N).fill(0)},
   uEye:{value:0},uBlink:{value:0},uMouth:{value:0},uLook:{value:new Vector2()},uBlush:{value:0},uSkin:{value:new Vector3()},uBelly:{value:new Vector3()},uGill:{value:new Vector3()},uShade:{value:new Vector3()},
   uEP:{value:new Vector2()},uES:{value:1},uMP:{value:1},uCh:{value:new Vector2()},uFx:{value:new Vector4()}};
 // ---------- Modelle: Netz + Physik ----------
 const geos=[];let M,parts;
 function geoVon(i){if(geos[i])return geos[i];const data=opt.modelle[i].data;
-  const pi=new Int16Array(bytes(data.pos)),pos=new Float32Array(pi.length);for(let k=0;k<pi.length;k++)pos[k]=pi[k]/12000;
+  const fertig=typeof data.pos!=='string',pi=fertig?null:new Int16Array(bytes(data.pos)),pos=fertig?data.pos:Float32Array.from(pi,v=>v/12000); // gebacken oder direkt berechnet
   const geo=new BufferGeometry();
   geo.setAttribute('position',new BufferAttribute(pos,3));
-  geo.setAttribute('nao',new BufferAttribute(new Int8Array(bytes(data.nor)),4,true));
-  geo.setAttribute('part',new BufferAttribute(new Uint8Array(bytes(data.part)),1,true));
-  geo.setIndex(new BufferAttribute(new Uint16Array(bytes(data.idx)),1));
+  geo.setAttribute('nao',fertig?new BufferAttribute(data.nao,4):new BufferAttribute(new Int8Array(bytes(data.nor)),4,true));
+  geo.setAttribute('part',fertig?new BufferAttribute(data.part,1):new BufferAttribute(new Uint8Array(bytes(data.part)),1,true));
+  geo.setIndex(new BufferAttribute(fertig?data.idx:new Uint16Array(bytes(data.idx)),1));
   const k=new Koerper(pos,opt.stoff),[a,b,c]=k.fn,half=new Uint16Array(a*b*c*4),t=new Data3DTexture(half,a,b,c);t.format=RGBAFormat;t.type=HalfFloatType;t.minFilter=t.magFilter=LinearFilter;t.unpackAlignment=1;
   // eigenes Netz zum Treffen mit dem Finger (nur beim Antippen berechnet)
   const tg=new BufferGeometry();tg.setAttribute('position',new BufferAttribute(new Float32Array(pos.length),3));tg.setIndex(geo.index);
   return geos[i]={geo,k,half,t,tm:new Mesh(tg),pos}}
 const mat=new ShaderMaterial({uniforms:U,vertexShader:VERFORM+`
 uniform float uTief[${N}];attribute vec4 nao;attribute float part;varying vec3 vR,vN,vV;varying float vA,vG,vPress;
+${opt.vor||''}
+vec3 lage(vec3 p){${opt.vor?'vec2 z;return deform(vor(p,z));':'return deform(p);'}}
 void main(){
   vec3 n=normalize(nao.xyz),t=normalize(abs(n.y)<.9?cross(n,vec3(0,1,0)):cross(n,vec3(1,0,0))),b=cross(n,t);
-  vec3 p=deform(position),nn=cross(deform(position+t*.028)-p,deform(position+b*.028)-p);
+  vec3 p=lage(position),nn=cross(lage(position+t*${opt.vor?'.016':'.028'})-p,lage(position+b*${opt.vor?'.016':'.028'})-p);${opt.vor?'vor(position,vMa);':''}
   vR=position;vA=nao.w;vG=part;
   vPress=0.;for(int i=0;i<${N};i++){float R=uFi[i].w;if(R>.01){vec3 q=p-uFi[i].xyz;q-=uFd[i]*max(0.,dot(q,uFd[i]));vPress+=uTief[i]*(1.-smoothstep(R*.8,R*2.5,length(q)));}}
   vec4 m=modelViewMatrix*vec4(p,1.);vV=-m.xyz;vN=normalMatrix*nn;gl_Position=projectionMatrix*m;
 }`,fragmentShader:`
 uniform vec3 uSkin,uBelly,uGill,uShade;uniform float uEye,uBlink,uMouth,uBlush;uniform vec2 uLook,uEP,uCh;uniform float uES,uMP;uniform vec4 uFx;
 varying vec3 vR,vN,vV;varying float vA,vG,vPress;
+${opt.hilfe||''}
 float W;
 float aa(float d){float w=W;return 1.-smoothstep(-w,w,d);}
 float seg(vec2 p,vec2 a,vec2 b,float r){vec2 d=b-a;return length(p-a-d*clamp(dot(p-a,d)/dot(d,d),0.,1.))-r;}
@@ -57,12 +60,14 @@ ${STUDIO}
 void main(){
   W=clamp(length(fwidth(vR.xy))*.6,.0008,.012);
   vec3 n=normalize(vN),v=normalize(vV);
-  float front=smoothstep(.25,.4,vR.z);
+  vec3 g=${opt.raum||'vR'};
+  float front=smoothstep(.25,.4,g.z);
   // Farben
   vec3 col=mix(uSkin,uBelly,front*(1.-smoothstep(.2,.42,length((vR.xy-vec2(0,.48))*vec2(1.,.85)))));
   col=mix(col,uGill,vG);
-  vec2 m=vec2(abs(vR.x),vR.y);
-  col=mix(col,uBelly,uFx.w*front*(1.-smoothstep(.9,1.05,length((vR.xy-vec2(0.,uMP+.02))/vec2(.25,.19)))));
+  ${opt.farbe||''}
+  vec2 m=vec2(abs(g.x),g.y);
+  col=mix(col,uBelly,uFx.w*front*(1.-smoothstep(.9,1.05,length((g.xy-vec2(0.,uMP+.02))/vec2(.25,.19)))));
   // Sommersprossen
   float fr=min(min(length(m-vec2(.17,1.6)),length(m-vec2(.3,1.53))*1.2),length(m-vec2(.06,1.5))*1.3);
   col=mix(col,uGill,aa(fr-.028)*front*.65*uFx.x);
@@ -79,25 +84,25 @@ void main(){
   lit+=vec3(1.,.80,.86)*f*.20;
   // Gesicht
   float shine=1.;
-  if(front>.5&&vG<.5){
+  if(front>.5${opt.raum?'':'&&vG<.5'}){
     vec3 ink=vec3(.25,.12,.18);
-    float sx=sign(vR.x);vec2 e=(m-uEP)/uES;
+    float sx=sign(g.x);vec2 e=(m-uEP)/uES;
     if(uEye<.5){
       vec2 le=e-vec2(uLook.x*sx,uLook.y);float ry=mix(.145,.014,uBlink);
       float a=aa(el(le,vec2(.118,ry)));
       vec3 ec=mix(ink,vec3(.55,.24,.38),smoothstep(.02,-.14,le.y));
-      vec2 w=vec2(vR.x-sx*uEP.x-uLook.x*uES,vR.y-uEP.y-uLook.y*uES)/uES;
+      vec2 w=vec2(g.x-sx*uEP.x-uLook.x*uES,g.y-uEP.y-uLook.y*uES)/uES;
       float hi=max(aa(length(w-vec2(-.035,.055))-.042),aa(length(w-vec2(.04,-.05))-.02));
       ec=mix(ec,vec3(1.),hi*(1.-uBlink));
       lit=mix(lit,ec,a);shine=1.-a;
     }else if(uEye<1.5){lit=mix(lit,ink,aa(arc(e+vec2(0,.03),.095,1.,.021)));}
     else{float s=min(seg(e,vec2(.1,.085),vec2(-.07,0.),.021),seg(e,vec2(.1,-.085),vec2(-.07,0.),.021));lit=mix(lit,ink,aa(s));}
     if(uFx.y>.5){vec2 k=m-vec2(uCh.x+.03,uCh.y);float s=min(seg(k,vec2(0.,.045),vec2(.17,.075),.009),seg(k,vec2(0.,-.03),vec2(.17,-.035),.009));lit=mix(lit,mix(lit,ink,.55),aa(s));}
-    if(uFx.z>.5){lit=mix(lit,vec3(.95,.42,.55),aa(el(vec2(vR.x,vR.y-uMP-.055),vec2(.05,.034))));}
-    vec2 q=vec2(m.x,vR.y-uMP);
+    if(uFx.z>.5){lit=mix(lit,vec3(.95,.42,.55),aa(el(vec2(g.x,g.y-uMP-.055),vec2(.05,.034))));}
+    vec2 q=vec2(m.x,g.y-uMP);
     float w=arc(q-vec2(.058,0.),.058,-1.,.0155);
-    float o=el(vec2(vR.x,vR.y-uMP+.045),vec2(.075+.02*uMouth,.095*uMouth+.001));
-    if(uMouth>.25){lit=mix(lit,mix(vec3(.62,.16,.28),vec3(1.,.5,.58),smoothstep(-.02,-.07,vR.y-uMP+.045)),aa(o));}
+    float o=el(vec2(g.x,g.y-uMP+.045),vec2(.075+.02*uMouth,.095*uMouth+.001));
+    if(uMouth>.25){lit=mix(lit,mix(vec3(.62,.16,.28),vec3(1.,.5,.58),smoothstep(-.02,-.07,g.y-uMP+.045)),aa(o));}
     else lit=mix(lit,ink,aa(w));
   }
   // Glanz: weiche Studiolampen spiegeln sich
@@ -134,7 +139,7 @@ function down(e){
   if(M.k.finger.length>=N){const i=M.k.finger.findIndex(f=>!f.on);if(i<0)return;M.k.finger.splice(i,1)}
   const sk=body.scale.x,b=body.worldToLocal(hit.point.clone()),ruhe=new Vector3(M.pos[hit.face.a*3],M.pos[hit.face.a*3+1],M.pos[hit.face.a*3+2]);
   // Druckrichtung: vom Blick weg, etwas nach unten auf den Tisch
-  const d=lokal(ray.ray.direction.clone()).negate();d.y+=.28;d.addScaledVector(hit.face.normal,.75).normalize();d.y=Math.max(d.y,.22);d.normalize();
+  const d=lokal(ray.ray.direction.clone()).negate();d.y+=.28;d.addScaledVector(hit.face.normal,opt.gerade||.75).normalize();d.y=Math.max(d.y,.22);d.normalize();opt.richtung?.(d,ruhe);
   const dist=hit.distance,px=2*dist*Math.tan(cam.fov*Math.PI/360)/innerHeight,r=clamp(38*px,.17,.27)/sk;
   const f={on:true,t:0,r,r0:r,d:[d.x,d.y,d.z],b:[b.x,b.y,b.z],c:[0,0,0],zug:[0,0,0],ziel:new Vector3(),tief:0,tv:0,ruhe,pitch:1+parts.getX(hit.face.a)*.5,max:.86/Math.pow(sk,.5)};
   M.k.greifen(f,f.b,.46);M.k.finger.push(f);setze(f);
@@ -183,8 +188,8 @@ function draw(){
   U.uAtem.value=Math.sin(G.time*2.1)*.010;U.uTime.value=G.time;pivot.rotation.y=G.yaw;env.renderer.render(scene,cam);
 }
 function size(){
-  cam.aspect=innerWidth/innerHeight;const t=Math.tan(cam.fov*Math.PI/360),D=Math.max((opt.platz?.[0]||3.4)/(2*t),3.75/(2*t*cam.aspect)),Y=opt.platz?.[1]||.80;
-  cam.position.set(0,Y+D*.30,D*.955);cam.lookAt(0,Y,0);cam.updateProjectionMatrix();
+  cam.aspect=innerWidth/innerHeight;const t=Math.tan(cam.fov*Math.PI/360),D=Math.max((opt.platz?.[0]||3.4)/(2*t),(opt.platz?.[3]||3.75)/(2*t*cam.aspect)),Y=opt.platz?.[1]||.80;
+  const s=opt.platz?.[2]||.30;cam.position.set(0,Y+D*s,D*Math.sqrt(1-s*s));cam.lookAt(0,Y,0);cam.updateProjectionMatrix();
 }
 setModell(0);
 return{G,U,scene,cam,pivot,body,shadow,love,setModell,stoss,get k(){return M.k},get act(){return opt.act?.()},hint:opt.hint,variants:opt.modelle[0].farben.length,setVariant,

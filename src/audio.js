@@ -72,6 +72,10 @@ export class Sound{
   tauchen(){const t=this.c.currentTime+.002;this.noise(t,1.2,260,760,.26,'lowpass',3,.3);for(let i=0;i<16;i++)this.bubble(t+R(0,1.15),R(170,520),R(.04,.09),R(.06,.15),R(.4,1.3))}
   sandDruck(){const t=this.c.currentTime+.002;this.noise(t,.2,1700*R(.85,1.15),650,.34,'bandpass',.8,.025);this.bubble(t,105,.09,.16,-.3)}
   sandSchnitt(){const t=this.c.currentTime+.002;this.noise(t,.07,3200,1500,.38,'bandpass',.9,.003);this.bubble(t,150,.07,.26,-.4)}
+  blubb(p=1,k=1){const t=this.c.currentTime+.001,q=p*R(.8,1.25);this.bubble(t,230*q,R(.05,.09),.46*k,R(.7,1.5));this.noise(t,.05,900*q,360*q,.24*k,'lowpass',3,.006)} // Glibber quillt durch eine Masche
+  ritz(p=1){const t=this.c.currentTime+.001,q=p*R(.88,1.12);this.noise(t,.045,2500*q,1500*q,1.6,'bandpass',1.3,.002);this.bubble(t,420*q,.03,.22,-.3)} // Kamm durch Seife
+  seifeSchnitt(p=1){const t=this.c.currentTime+.001,q=p*R(.9,1.1);this.noise(t,.075,1500*q,620*q,1.4,'bandpass',1,.003);for(let i=0;i<4;i++)this.noise(t+R(0,.05),R(.004,.010),R(2600,4600)*q,2000*q,R(.5,1.1),'bandpass',1.4,.0005);this.bubble(t,190*q,.06,.26,-.35)}
+  wuerfel(n=1){const t=this.c.currentTime+.001;n=Math.min(5,n);for(let i=0;i<n;i++){const u=t+R(0,.028),q=R(.75,1.45),g=R(.3,1);this.bubble(u,760*q,.026,.30*g,-.35);this.noise(u,.008,2300*q,1500*q,1.1*g,'bandpass',1.6,.0005)}} // Würfel prasseln
   dumpf(k=1){const t=this.c.currentTime+.002;this.bubble(t,120*R(.9,1.1),.13,.5*k,-.5);this.noise(t,.2,1100,300,.34*k,'lowpass',1,.004)}
   sand(v,dt){ // feines Rieseln beim Schneiden und Kneten
     if(!this.sg){const c=this.c,s=c.createBufferSource();s.buffer=this.nb;s.loop=true;this.sf=c.createBiquadFilter();this.sf.type='bandpass';this.sf.Q.value=.7;this.sg=c.createGain();this.sg.gain.value=0;s.connect(this.sf);this.sf.connect(this.sg);this.sg.connect(this.bus);s.start()}

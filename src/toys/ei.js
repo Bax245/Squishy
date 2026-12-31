@@ -32,7 +32,7 @@ export default env=>{
         else if(sch.U.k){sch.raeum(0);sch.neu();naechste();gr=KLEIN;gross=false;eiS=.01;eiV=5;env.snd?.pop(.7)}
         if(!neu)sv=0}
       eiV+=((1-eiS)*200-eiV*13)*dt;eiS+=eiV*dt;
-      if(!neu&&!gross&&sch.vorn(t.G.yaw)<.5){gross=true;sch.alle(1.25);env.snd?.knack(.8,1);env.snd?.chime();t.G.moodT=2.4;t.love(p.set(0,1.5,.3),9)}
+      if(!neu&&!gross&&sch.vorn(t.G.yaw)<.62){gross=true;sch.alle(1.25);env.snd?.knack(.8,1);env.snd?.chime();t.G.moodT=2.4;t.love(p.set(0,1.5,.3),9)}
       if(!neu){sv+=(((gross?1:KLEIN)-gr)*170-sv*11)*dt;gr+=sv*dt}
       hub+=((gross?0:.2)-hub)*(1-Math.exp(-9*dt));
     }});

@@ -6,7 +6,7 @@ import {VERFORM,STUDIO} from './weich.js';
 const UP=new Vector3(0,1,0),zuf=(a,b)=>a+Math.random()*(b-a);
 const hash=(x,y,z)=>{const s=Math.sin(x*127.1+y*311.7+z*74.7)*43758.5453;return s-Math.floor(s)};
 const rausch=(x,y,z)=>{const i=Math.floor(x),j=Math.floor(y),k=Math.floor(z),s=t=>t*t*(3-2*t),u=s(x-i),v=s(y-j),w=s(z-k);let r=0;for(let m=0;m<8;m++)r+=(m&1?u:1-u)*(m&2?v:1-v)*(m&4?w:1-w)*hash(i+(m&1),j+(m>>1&1),k+(m>>2));return r*2-1};
-export function schale(env,{pos,nor,idx,dicke,korn,farbe,uniforms,glas=false,rand=1.05,ton=1,koerper=null,zaeh=1}){
+export function schale(env,{pos,nor,idx,dicke,korn,farbe,uniforms,glas=false,rand=1.05,ton=1,koerper=null,zaeh=1,guss=false,hindernis=null,los:abfall=null}){
   const nv=pos.length/3,W=new Float32Array(nv*3);for(let i=0;i<nv;i++){const x=pos[i*3],y=pos[i*3+1],z=pos[i*3+2],a=korn*.26,f=.75/korn;W[i*3]=x+a*rausch(x*f,y*f,z*f);W[i*3+1]=y+a*rausch(x*f+31,y*f,z*f+7);W[i*3+2]=z+a*rausch(x*f,y*f+57,z*f+3)}
   const P=i=>[pos[i*3],pos[i*3+1],pos[i*3+2],nor[i*3],nor[i*3+1],nor[i*3+2],W[i*3],W[i*3+1],W[i*3+2]];
   // Körner gleichmäßig streuen (Raster zum schnellen Suchen)
@@ -29,7 +29,7 @@ export function schale(env,{pos,nor,idx,dicke,korn,farbe,uniforms,glas=false,ran
         const w=glas?.017:.011,In=a=>a.map((v,j)=>j<3?v-n[j]*w:v),pi=In(p),qi=In(q);for(const[a,e]of[[p,1],[qi,0],[pi,0],[p,1],[q,1],[qi,0]])put(a,dicke+.0025,a.slice(3,6),s,b,3,e)})}}
   const nB=B.length,g=new BufferGeometry();g.setAttribute('position',new BufferAttribute(new Float32Array(vp),3));g.setAttribute('normal',new BufferAttribute(Int8Array.from(vn,v=>Math.round(v*127)),3,true));g.setAttribute('aI',new BufferAttribute(new Float32Array(vi),4));
   const z1=new Float32Array(K*3*4),t1=new DataTexture(z1,K,3,RGBAFormat,FloatType),BW=128,BH=Math.ceil(nB/BW),z2=new Float32Array(BW*BH*4),t2=new DataTexture(z2,BW,BH,RGBAFormat,FloatType);for(const t of[t1,t2]){t.minFilter=t.magFilter=NearestFilter;t.needsUpdate=true}
-  const U={...uniforms,uZ:{value:t1},uBo:{value:t2},uRise:{value:9},uFarbe:{value:new Vector3(1,1,1)}};
+  const U={...uniforms,uZ:{value:t1},uBo:{value:t2},uRise:{value:guss?-9:9},uFarbe:{value:new Vector3(1,1,1)}};
   const mat=new ShaderMaterial({uniforms:U,transparent:glas,side:glas?DoubleSide:FrontSide,vertexShader:VERFORM+`
 attribute vec4 aI;uniform highp sampler2D uZ,uBo;varying vec3 vR,vN,vV;varying vec4 vI;varying vec2 vS;
 vec3 rot(vec4 q,vec3 v){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}
@@ -47,13 +47,13 @@ float ns(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h
 ${STUDIO}
 ${farbe}
 void main(){
-  float lv=uRise-(vR.y+.10*sin(vR.x*7.)+.07*sin(vR.z*9.+1.));if(lv<0.)discard;
+  float lv=${guss?'vR.y+.07*sin(vR.x*8.)+.06*sin(vR.z*9.+1.)-uRise':'uRise-(vR.y+.10*sin(vR.x*7.)+.07*sin(vR.z*9.+1.))'};if(lv<0.)discard;
   if(vS.y>0.&&h1(floor(vR*60.))<vS.y)discard;
   float haar=0.;if(vI.x>2.5){haar=1.-smoothstep(.15,.85,(1.-vI.y)/max(fwidth(vI.y),1e-4));if(haar<.03)discard;}
   vec3 v=normalize(vV),n=normalize(vN);if(dot(n,v)<0.&&!gl_FrontFacing)n=-n;
   vec3 L=normalize(vec3(-.45,.85,.6)),h=normalize(L+v);
   gl_FragColor=stoff(n,v,L,h,vS.x);if(vI.x>2.5)gl_FragColor.a*=haar;
-  gl_FragColor.rgb+=vec3(1.,.95,.9)*exp(-lv*12.)*.4*step(uRise,8.);
+  gl_FragColor.rgb+=vec3(1.,.95,.9)*exp(-lv*12.)*.4*step(abs(uRise),8.);
 }`});
   const mesh=new Mesh(g,mat);mesh.frustumCulled=false;mesh.renderOrder=1;
 
@@ -87,7 +87,7 @@ void main(){
       teile.push({z,m,n,q:new Quaternion(),t:new Vector3(),fall:false,v:new Vector3(),w:new Vector3(),alter:0,h:.015+Math.random()*.05+Math.min(.3,z.length/K*1.6),starr:0})}neuT=false}
   function loese(t,kraft=1){if(t.fall)return;t.fall=true;t.alter=0;for(const c of t.z)ab[c]=1;anz-=t.z.length;
     vb.copy(t.n).applyQuaternion(t.q);t.v.copy(vb).multiplyScalar(zuf(.35,1.1)*kraft);t.v.y+=zuf(.1,.9)*kraft;const l=(t.z.length>9?5:11)*kraft;t.w.set(zuf(-l,l),zuf(-l,l),zuf(-l,l));
-    t.lage=new Quaternion().setFromUnitVectors(t.n,va.set(0,t.n.y<-.2||Math.random()<.4?-1:1,0)).premultiply(q1.setFromAxisAngle(UP,Math.random()*6.3))}
+    t.lage=new Quaternion().setFromUnitVectors(t.n,va.set(0,t.n.y<-.2||Math.random()<.4?-1:1,0)).premultiply(q1.setFromAxisAngle(UP,Math.random()*6.3));abfall?.(t)}
   // starre Splitter auf dem weichen Körper: beste Drehung + Lage suchen
   function anpassen(t,dt){const n=t.z.length;if(n>190||!koerper){t.starr=0;if(koerper)return}
     vc.set(0,0,0);for(const c of t.z){vc.x+=X[c*3];vc.y+=X[c*3+1];vc.z+=X[c*3+2]}vc.divideScalar(n);
@@ -102,6 +102,7 @@ void main(){
   const A={mesh,U,K,get rest(){return anz/K},neu,stern,riss,
     vorn(yaw){const a=Math.sin(yaw),b=Math.cos(yaw);let n=0,m=0;for(let i=0;i<K;i++)if(C[i][5]*b-C[i][3]*a>.55){n++;if(!ab[i])m++}return n?m/n:0},
     frei(p){let a=0,b=0;for(let i=0;i<K;i++){const d=(C[i][0]-p.x)**2+(C[i][1]-p.y)**2+(C[i][2]-p.z)**2;if(d<.14){b++;if(ab[i])a++;else a+=Math.min(.85,weiss[i]*.8)}}return b?a/b:1},
+    korn(p){return naechst(p)[0]},
     fest(p){const[i]=naechst(p);return i>=0&&!ab[i]},
     // Schlag auf eine starre Schale (Schokolade)
     schlag(p,kraft){stern(p,kraft);const r=.16+.16*kraft;B.forEach((b,i)=>{const d=Math.hypot(b.m[0]-p.x,b.m[1]-p.y,b.m[2]-p.z)/r;if(d<1.6&&Math.random()<.42*kraft*Math.exp(-d*d))brich(i)});for(let i=0;i<K;i++){const d=((C[i][0]-p.x)**2+(C[i][1]-p.y)**2+(C[i][2]-p.z)**2)/(r*r*2.2);if(d<4)los[i]+=kraft*.75*Math.exp(-d)}},
@@ -116,7 +117,7 @@ void main(){
       if(koerper&&sperre<0){const k=koerper();
         for(let i=0;i<K;i++)if(!ab[i]){k.probe(X0[i*3],X0[i*3+1],X0[i*3+2],O);X[i*3]=O[0];X[i*3+1]=O[1];X[i*3+2]=O[2]}
         // Fingerkuppe drückt die Schicht direkt ein
-        for(const f of k.finger)if(f.r>.02)for(let i=0;i<K;i++){if(ab[i])continue;let x=X[i*3]-f.c[0],y=X[i*3+1]-f.c[1],z=X[i*3+2]-f.c[2];const s=x*f.d[0]+y*f.d[1]+z*f.d[2];x-=s*f.d[0];y-=s*f.d[1];z-=s*f.d[2];const r=(x*x+y*y+z*z)/(f.r*f.r);if(r<5){const e=s-f.r*(-1+.55*r+.1*r*r);if(e>0&&e<1.4){X[i*3]-=f.d[0]*e;X[i*3+1]-=f.d[1]*e;X[i*3+2]-=f.d[2]*e}}}
+        for(const f of k.finger)if(f.r>.02)for(let i=0;i<K;i++){if(ab[i])continue;let x=X[i*3]-f.c[0],y=X[i*3+1]-f.c[1],z=X[i*3+2]-f.c[2];const s=x*f.d[0]+y*f.d[1]+z*f.d[2];x-=s*f.d[0];y-=s*f.d[1];z-=s*f.d[2];const r=(x*x+y*y+z*z)/(f.r*f.r);if(r<5){const e=s-f.r*(-1+.55*r+.1*r*r);if(e>0&&e<k.reich+.1){X[i*3]-=f.d[0]*e;X[i*3+1]-=f.d[1]*e;X[i*3+2]-=f.d[2]*e}}}
         stress.fill(0);for(let i=0;i<K;i++)pause[i]-=dt;let best=1,bi=-1;for(let i=0;i<nB;i++){const b=B[i];if(ab[b.a]||ab[b.b])continue;const a=b.a*3,e=b.b*3,s=Math.abs(Math.hypot(X[a]-X[e],X[a+1]-X[e+1],X[a+2]-X[e+2])/b.l-1);stress[b.a]=Math.max(stress[b.a],s);stress[b.b]=Math.max(stress[b.b],s);
           if(zu[i]||pause[b.a]>0)continue;const g=teile[comp[b.a]]?.z.length||K,x=s/(grenz[i]*(1+3.2*Math.max(0,1-g/(K*.13))));if(x>best){let nah=9;for(const f of k.finger)nah=Math.min(nah,Math.hypot(X[a]-f.b[0]-f.zug[0],X[a+1]-f.b[1]-f.zug[1],X[a+2]-f.b[2]-f.zug[2]));const y=x*(nah<.75?1:Math.max(.3,1-(nah-.75)*1.1));if(y>best){best=y;bi=i}}}
         if(bi>=0&&risse.length<20){const b=B[bi],m=new Vector3(...b.m),N=new Vector3(C[b.a][3],C[b.a][4],C[b.a][5]),d=new Vector3(C[b.b][0]-C[b.a][0],C[b.b][1]-C[b.a][1],C[b.b][2]-C[b.a][2]).cross(N).normalize(),len=zuf(.3,.95);brich(bi);
@@ -129,7 +130,7 @@ void main(){
       for(const t of teile){if(!t.fall)continue;if(t.liegt>1.2)continue;t.alter+=dt;t.starr=Math.min(1,t.starr+dt*14);const s=t.s||(t.s=vc.copy(t.m).applyQuaternion(t.q).add(t.t).clone());
         t.v.y-=(koerper?7.5:9.5)*dt;s.addScaledVector(t.v,dt);let bo=false;
         if(s.y<t.h){s.y=t.h;if(t.v.y<-1.3&&t.alter<2.5)env.snd?.klimper(ton,Math.min(1,-t.v.y/6)*(.3+Math.min(.7,t.z.length*.04)));t.v.y=t.v.y<-1.2?-t.v.y*.22:0;t.w.multiplyScalar(.35);bo=true}
-        const r=Math.hypot(s.x,s.z)||.01;if(s.y<.7&&r<rand){const k=(rand-r)*(s.y<.12?9:5)*dt;s.x+=s.x/r*k;s.z+=s.z/r*k}if(r>1.75){t.v.x-=s.x/r*6*dt;t.v.z-=s.z/r*6*dt}
+        hindernis?.(s,t.v,.03);const r=Math.hypot(s.x,s.z)||.01;if(!hindernis&&s.y<.7&&r<rand){const k=(rand-r)*(s.y<.12?9:5)*dt;s.x+=s.x/r*k;s.z+=s.z/r*k}if(r>1.75){t.v.x-=s.x/r*6*dt;t.v.z-=s.z/r*6*dt}
         if(bo||s.y<t.h+.02){t.q.slerp(t.lage,1-Math.exp(-14*dt));t.v.x*=Math.exp(-7*dt);t.v.z*=Math.exp(-7*dt);t.liegt=(t.liegt||0)+dt}
         else{const l=t.w.length();if(l>.01)t.q.premultiply(q1.setFromAxisAngle(va.copy(t.w).divideScalar(l),l*dt))}
         t.t.copy(t.m).negate().applyQuaternion(t.q).add(s)}

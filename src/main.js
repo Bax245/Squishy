@@ -6,10 +6,13 @@ import schleim from './toys/schleim.js';
 import wachs from './toys/wachs.js';
 import sand from './toys/sand.js';
 import ei from './toys/ei.js';
+import donut from './toys/donut.js';
+import seife from './toys/seife.js';
+import netz from './toys/netz.js';
 
 const $=s=>document.querySelector(s),canvas=$('#c');
 const renderer=new WebGLRenderer({canvas,antialias:true,alpha:true});
-const env={renderer,snd:null},MAKE=[axolotl,popit,schleim,wachs,sand,ei],toys=[],store={};
+const env={renderer,snd:null},MAKE=[axolotl,popit,schleim,wachs,sand,ei,donut,seife,netz],toys=[],store={};
 try{Object.assign(store,JSON.parse(localStorage.squishy||'{}'))}catch{}
 const save=()=>{try{localStorage.squishy=JSON.stringify(store)}catch{}};
 store.farbe=Array.isArray(store.farbe)?store.farbe:[];
@@ -22,7 +25,7 @@ function open(i){
   if(toy){for(const id of active)toy.up({pointerId:id});active.clear();env.snd?.ruhe()}
   fn=ft=before=0;cur=i;toy=toys[i]||=MAKE[i](env);store.toy=i;save();
   toy.setVariant((store.farbe[i]|0)%toy.variants);size();toy.hop();
-  buttons.forEach((b,j)=>{b.classList.toggle('on',j===i);b.setAttribute('aria-pressed',j===i)});
+  buttons.forEach((b,j)=>{b.classList.toggle('on',j===i);b.setAttribute('aria-pressed',j===i)});buttons[i].scrollIntoView({inline:'center',block:'nearest'});
   document.body.classList.toggle('voll',i===2);
   $('#hint').innerHTML=`<span>${toy.hint}</span>`;$('#hint').classList.remove('off');
 }
@@ -40,7 +43,7 @@ canvas.addEventListener('pointerdown',e=>{wake();try{canvas.setPointerCapture(e.
 canvas.addEventListener('pointermove',e=>toy.move(e));
 for(const n of['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(n,e=>{if(active.delete(e.pointerId))toy.up(e)});
 for(const n of['gesturestart','contextmenu','dblclick','selectstart'])document.addEventListener(n,e=>e.preventDefault());
-document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+document.addEventListener('touchmove',e=>{if(!e.target.closest?.('#toys'))e.preventDefault()},{passive:false});
 buttons.forEach((b,i)=>b.addEventListener('click',()=>{wake();if(i!==cur){env.snd?.pop(1.2);open(i)}}));
 $('#farbe').addEventListener('click',()=>{wake();store.farbe[cur]=((store.farbe[cur]|0)+1)%toy.variants;save();toy.setVariant(store.farbe[cur]);toy.hop();env.snd?.pop(1.5)});
 

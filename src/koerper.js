@@ -1,7 +1,8 @@
 // Echte Softbody-Physik: Figur steckt in einem Gitter aus Tetraedern (XPBD, Neo-Hooke: formstabil + volumentreu).
 // Das verschobene Gitter wird geglättet und als Feld an die Grafikkarte gegeben.
 export class Koerper{
-  constructor(pos,{h=.2,weich=1/42,vol=1/900,daempf=2.2}={}){
+  constructor(pos,{h=.2,weich=1/42,vol=1/900,daempf=2.2,liegt=0,reich=1.3,haft=0}={}){this.haft=haft;this.reich=reich;this.liegt=liegt; // reich: wie tief ein Finger wirkt. // liegt: flache Körper bleiben auch einseitig auf dem Tisch
+   
     this.h=h;this.cd=weich;this.cv=vol;this.daempf=daempf;
     const lo=[9,9,9],hi=[-9,-9,-9];for(let i=0;i<pos.length;i++){const a=i%3;lo[a]=Math.min(lo[a],pos[i]);hi[a]=Math.max(hi[a],pos[i])}
     this.lo=lo.map(v=>v-h*2.02);const n=this.n=lo.map((v,a)=>Math.ceil((hi[a]-this.lo[a])/h)+4),[nx,ny,nz]=n,N=nx*ny*nz,id=(i,j,k)=>i+nx*(j+ny*k);
@@ -51,11 +52,11 @@ export class Koerper{
       const k=1-Math.exp(-dt*7),{X,R,V}=this;for(let i=0;i<X.length;i++)X[i]+=(R[i]-X[i])*k;V.fill(0);return}
     const{X,P,V,R,M,m}=this,h=dt/sub;let com=0,a0=0;for(let i=0;i<M;i++)com+=X[i*3+1]*m[i];com=com/this.mt-this.cy;const g=34*Math.max(0,Math.min(1,com/.06));
     for(let s=0;s<sub;s++){
-      for(let i=0;i<M*3;i+=3){V[i+1]-=g*h;const heim=6+(a0=R[i+1]>0?R[i+1]:0,20*Math.exp(-a0*3.2));for(let a=0;a<3;a++){V[i+a]+=(R[i+a]-X[i+a])*heim*h;P[i+a]=X[i+a];X[i+a]+=V[i+a]*h}}
+      for(let i=0;i<M*3;i+=3){V[i+1]-=g*h;if(this.liegt){const l=X[i+1]-R[i+1];if(l>0)V[i+1]-=this.liegt*Math.min(1,l/.08)*Math.exp(-3*Math.max(0,R[i+1]))*h}const heim=6+(a0=R[i+1]>0?R[i+1]:0,20*Math.exp(-a0*3.2)+this.haft*Math.exp(-a0*7));for(let a=0;a<3;a++){V[i+a]+=(R[i+a]-X[i+a])*heim*h;P[i+a]=X[i+a];X[i+a]+=V[i+a]*h}}
       this.loese(h);
       for(const f of this.finger){
         if(f.on){const k=1-Math.pow(.0009,h*18);for(const q of f.griff){const w=q.w*k,t=f.tief*.42;X[q.i]+=(q.x+f.zug[0]-f.d[0]*t-X[q.i])*w;X[q.i+1]+=(q.y+f.zug[1]-f.d[1]*t-X[q.i+1])*w;X[q.i+2]+=(q.z+f.zug[2]-f.d[2]*t-X[q.i+2])*w}}
-        if(f.r>.01)for(let i=0;i<M*3;i+=3){let x=X[i]-f.c[0],y=X[i+1]-f.c[1],z=X[i+2]-f.c[2];const s=x*f.d[0]+y*f.d[1]+z*f.d[2];x-=f.d[0]*s;y-=f.d[1]*s;z-=f.d[2]*s;const r=(x*x+y*y+z*z)/(f.r*f.r);if(r<3.2){const e=s-f.r*(-1+.55*r+.1*r*r);if(e>0&&e<1.3){const k=Math.min(e,.25)*.16;X[i]-=f.d[0]*k;X[i+1]-=f.d[1]*k;X[i+2]-=f.d[2]*k}}}
+        if(f.r>.01)for(let i=0;i<M*3;i+=3){let x=X[i]-f.c[0],y=X[i+1]-f.c[1],z=X[i+2]-f.c[2];const s=x*f.d[0]+y*f.d[1]+z*f.d[2];x-=f.d[0]*s;y-=f.d[1]*s;z-=f.d[2]*s;const r=(x*x+y*y+z*z)/(f.r*f.r);if(r<3.2){const e=s-f.r*(-1+.55*r+.1*r*r);if(e>0&&e<this.reich){const k=Math.min(e,.25)*.16;X[i]-=f.d[0]*k;X[i+1]-=f.d[1]*k;X[i+2]-=f.d[2]*k}}}
       }
       for(let i=0;i<M*3;i+=3){const b=R[i+1]<.05?R[i+1]:.05;if(X[i+1]<b){X[i+1]=b;X[i]+=(P[i]-X[i])*.6;X[i+2]+=(P[i+2]-X[i+2])*.6}
         for(let a=0;a<3;a++){let v=(X[i+a]-P[i+a])/h;V[i+a]=v>14?14:v<-14?-14:v}}

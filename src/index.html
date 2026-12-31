@@ -19,8 +19,9 @@ svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-l
 #hint{position:absolute;left:84px;right:84px;top:calc(env(safe-area-inset-top) + 16px);min-height:52px;display:grid;place-items:center;text-align:center;color:#a83a66;font-size:19px;line-height:1.25;font-weight:700;pointer-events:none;transition:opacity .5s;text-wrap:balance}
 #hint.off{opacity:0}
 #hint span{padding:8px 18px;border-radius:26px}body.voll #hint span{background:#ffffffe0}
-#toys{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 14px);display:flex;gap:2px;padding:7px;border-radius:36px;background:#fff;box-shadow:0 4px 0 #f3b3ca}
-#toys button{width:clamp(50px,13.6vw,66px);height:52px;border:0;border-radius:28px;background:none;color:#d9799d;display:grid;place-items:center;touch-action:manipulation;padding:0;transition:background .2s,color .2s}
+#toys{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 14px);display:flex;gap:2px;padding:7px;border-radius:36px;background:#fff;box-shadow:0 4px 0 #f3b3ca;max-width:calc(100vw - 20px);overflow-x:auto;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-x}
+#toys::-webkit-scrollbar{display:none}
+#toys button{flex:none;width:clamp(50px,13.6vw,66px);height:52px;border:0;border-radius:28px;background:none;color:#d9799d;display:grid;place-items:center;touch-action:pan-x;padding:0;transition:background .2s,color .2s}
 #toys button.on{background:#ff7fa8;color:#fff}
 #toys svg{width:34px;height:34px}
 #akt{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 98px);height:48px;padding:0 24px;border:0;border-radius:24px;background:#8a5bd6;color:#fff;font-family:inherit;font-size:18px;font-weight:700;box-shadow:0 4px 0 #6a3fb3;white-space:nowrap;touch-action:manipulation;opacity:0;pointer-events:none;visibility:hidden;transform:translate(-50%,14px);transition:opacity .25s,transform .25s,visibility .25s}
@@ -39,6 +40,9 @@ button:focus-visible{outline:3px solid #8a5bd6;outline-offset:2px}
 <button aria-label="Wachs-Kätzchen"><svg viewBox="0 0 34 34"><path d="M7 27V9l6 4h8l6-4v18q0 1-1 1H8q-1 0-1-1z"/><path d="M17 13l-2.500 4.500 4 2.500-3 3.500 2 4.500"/></svg></button>
 <button aria-label="Kinetischer Sand"><svg viewBox="0 0 34 34"><path d="M5 14h15v13H5zM24.500 14H29v13h-4.500z"/><path d="M5 20.500h15M24.500 20.500H29M22.250 5v5"/></svg></button>
 <button aria-label="Schoko-Ei"><svg viewBox="0 0 34 34"><path d="M17 5c5.500 0 9.500 8 9.500 14a9.500 9.500 0 0 1-19 0C7.500 13 11.500 5 17 5z"/><path d="M7.800 18l3.700-2.500 3.500 3.500 4-4 3.500 3.500 3.800-2.500"/></svg></button>
+<button aria-label="Donut"><svg viewBox="0 0 34 34"><circle cx="17" cy="17" r="12"/><circle cx="17" cy="17" r="4"/><path d="M10 13l1.500-1.500M17 8.500h2M24.500 14l.5 2M22.500 23l-1.500 1M12.500 23.500l-1-1.500M9 18.500v.5"/></svg></button>
+<button aria-label="Seife schneiden"><svg viewBox="0 0 34 34"><rect x="4" y="7" width="26" height="16" rx="4"/><path d="M4 15h26M12.700 7v16M21.300 7v16M8 28h.01M15 29h.01M22 28h.01M27 29.500h.01"/></svg></button>
+<button aria-label="Netz-Squishy"><svg viewBox="0 0 34 34"><circle cx="17" cy="17" r="12"/><path d="M8.500 8.500 25.500 25.500M14 5.400 28.600 20M5.400 14 20 28.600M25.500 8.500 8.500 25.500M20 5.400 5.400 20M28.600 14 14 28.600" stroke-width="1.700"/></svg></button>
 </nav>
 <script>/*BUNDLE*/</script>
 </body></html>
